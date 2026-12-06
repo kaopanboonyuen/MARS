@@ -1,0 +1,25 @@
+# ------------------------------------------------------------------------------
+# MARS-CarDD: reference implementation of
+#   "MARS: Mask Attention Refinement with Sequential Quadtree Nodes"
+#
+# If you use this code, please cite:
+#
+#   @inproceedings{panboonyuen2023mars,
+#     title     = {MARS: Mask Attention Refinement with Sequential Quadtree Nodes},
+#     author    = {Panboonyuen, Teerapong},
+#     booktitle = {ICIAP},
+#     address   = {Università degli Studi di Udine, Italy},
+#     pages     = {28--38},
+#     year      = {2023},
+#     publisher = {Springer Nature Switzerland}
+#   }
+#
+# Project page: https://kaopanboonyuen.github.io/MARS/
+# ------------------------------------------------------------------------------
+# CPU/GPU smoke test configuration (a few minutes): tiny backbone, 2 epochs, small images.
+name: smoke
+data: {num_workers: 0}
+aug: {min_size_train: [320], min_size_test: 320, max_size: 512}
+model: {backbone: resnet18, init: none, mars: {max_nodes: 16, train_rois_per_img: 4}}
+solver: {epochs: 2, batch_size_per_gpu: 2, warmup_iters: 10, milestones: [1], amp: false, log_period: 5}
+eval: {period: 1, batch_size: 1}

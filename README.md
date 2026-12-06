@@ -34,59 +34,84 @@ If you're interested in exploring the academic work behind MARS, please check ou
   - **Springer (PDF):** [Link](https://link.springer.com/chapter/10.1007/978-3-031-51023-6_3)  
   - **Code:** [GitHub Repository](https://github.com/kaopanboonyuen/MARS)
 
-## 🚀 **Quick Start**
+## Status (please read)
 
-### **Requirements**
-- Python 3.8+
-- PyTorch 1.8+
-- CUDA 11.1+
-- Other dependencies listed in `requirements.txt`
+* The paper evaluates its method using a private dataset containing images of real customer vehicles in Thailand. Since these images are sensitive and may contain personally identifiable information, we take data privacy and protection under Thailand's Personal Data Protection Act (PDPA) very seriously. Therefore, the original dataset cannot be publicly shared or redistributed. To ensure compliance with data protection requirements and avoid potential privacy risks, this repository uses the publicly available CarDD dataset (6 classes) instead of the private Thai car-damage dataset (4 classes) used in the paper.
 
-### **Installation**
+## Method ↔ code
 
-1. **Clone the Repository:**
-   ```bash
-   git clone https://github.com/kaopanboonyuen/MARS.git
-   cd MARS
-     ```
+| Paper component | Where |
+|---|---|
+| Coarse mask + multi-scale FPN, Faster R-CNN box branch | `mars/models/build.py` (torchvision Mask R-CNN) |
+| Incoherent-region detection (`L_Inc`, BCE) | `IncoherentRegionDetector` in `mars/models/mars_head.py` |
+| Sequential quadtree nodes (28→56→112, parent/child indexing, label propagation) | `mars/models/quadtree.py` |
+| Node encoder (feature + coarse logit + position + level) | `NodeEncoder` |
+| Sequence encoder: multi-head self-attention over all quadtree nodes + 7×7 references | `MultiHeadSelfAttention`, `SequenceEncoderLayer` |
+| Mask attention refinement (channel re-calibration) | `MaskAttentionRefinement` |
+| Pixel decoder (2-layer MLP) | `MARSRefiner.decoder` |
+| Loss `λ1·L_detect + λ2·L_coarse + λ3·L_refine + λ4·L_inc`, λ = {0.75, 0.75, 0.8, 0.5} | `mars/models/roi_heads.py`, `configs/base.yaml` |
 
-2. **Set Up a Virtual Environment:**
+Deliberate choices / deviations you should know about:
 
-   ```bash
-   python3 -m venv mars-env
-   source mars-env/bin/activate  # For Windows: `mars-env\Scripts\activate`
-   ```
+1. **`L_Refine`**: the paper text says L1; the default here is BCE-with-logits (`model.mars.refine_loss: bce`),
+   because L1 on probabilities gives weak gradients. Set `refine_loss=l1` for the literal paper loss.
+2. **Quadtree expansion**: top-`max_nodes` incoherent 28×28 cells per RoI, then *all* four children at each finer
+   level (fixed shapes, 64+256+1024 nodes by default). Training uses GT-derived incoherent cells, inference uses
+   the detector (`inc_thr`).
+3. `L_detect` weights the RoI box losses; RPN losses keep weight 1.
+4. Hyper-parameters not given in the paper (schedule, LR, augmentation, transformer width/depth) are
+   Mask R-CNN / Transfiner-style defaults in `configs/base.yaml`.
 
-3. **Install Dependencies:**
+## Install
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+pip install -r requirements.txt     # torch>=2.3, torchvision>=0.18
+pytest -q tests/                    # unit + smoke tests (CPU ok)
+```
 
-4. **Download Datasets:**
+## Data
 
-   * **Public Dataset:** [Download here](https://drive.google.com/file/d/1bbyqVCKZX5Ur5Zg-uKj0jD0maWAVeOLx/view) and place it in the `data/` directory.
-   * **Private Dataset:** Access restricted due to licensing with **THAIVIVAT INSURANCE PCL.**
+**Option A — HuggingFace mirror** (<https://huggingface.co/datasets/harpreetsahota/CarDD>, FiftyOne format):
 
-## 🎯 **How to Use**
+```bash
+python tools/prepare_cardd.py --out data/cardd_hf
+```
 
-1. **Train the Model:**
+That mirror has ~2,817 images (the CarDD *train* split only), so the script makes a **seeded 80/10/10
+train/val/test split** and writes `data/cardd_hf/splits.json`. Results on this split are *not* comparable with
+the official CarDD test set.
 
-   ```bash
-   python train.py --config configs/mars_config.yaml
-   ```
+**Option B — official CarDD** (<https://cardd-ustc.github.io/>, also on Kaggle; accept the licence): use the
+official 2816/810/374 split:
 
-2. **Evaluate the Model:**
+```bash
+python tools/train.py --config configs/base.yaml configs/mars_r50.yaml configs/data_official.yaml \
+       --opts data.root=/path/to/CarDD_COCO
+```
 
-   ```bash
-   python evaluate.py --checkpoint checkpoints/mars_best_model.pth --data data/test/
-   ```
+## Train / test / inference
 
-3. **Run Inference:**
+```bash
+bash scripts/run_all.sh mars_r50                              # data -> train -> test -> demo
+# or step by step:
+torchrun --nproc_per_node=4 tools/train.py --config configs/base.yaml configs/mars_r50.yaml
+python tools/test.py  --ckpt runs/mars_r50/best.pth --split test
+python tools/test.py  --ckpt runs/mars_r50/best.pth --split test --no_refine   # coarse-only ablation
+python tools/infer.py --ckpt runs/mars_r50/best.pth --input car.jpg --output outputs/ --save_json
+```
 
-   ```bash
-   python inference.py --image_path images/sample.jpg --output_dir results/
-   ```
+Baselines with identical data/schedule: `configs/mask_rcnn_r50.yaml`, `mask_rcnn_r101.yaml`; MARS-R101:
+`configs/mars_r101.yaml`. Resume with `--resume`. Model selection uses the validation split only; the test split is
+evaluated once at the end. Metrics (COCO bbox/segm AP, AP50, AP75, APs/m/l, per-class AP) go to
+`runs/<name>/final_test_metrics.json`.
+
+## Layout
+
+```
+configs/   base + per-model + data configs     tools/   prepare_cardd, train, test, infer
+mars/      models (quadtree, head, roi_heads, build), data, engine (evaluator), utils
+tests/     quadtree + train/infer smoke tests  scripts/ run_all.sh, run_seeds.sh
+```
 
 ## 🌐 **Live Demos**
 

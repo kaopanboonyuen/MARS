@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the MARS paper."
+title: "MARS-CarDD: reference implementation of MARS on CarDD"
+type: software
+authors:
+  - family-names: Panboonyuen
+    given-names: Teerapong
+preferred-citation:
+  type: conference-paper
+  title: "MARS: Mask Attention Refinement with Sequential Quadtree Nodes"
+  authors:
+    - family-names: Panboonyuen
+      given-names: Teerapong
+  collection-title: "International Conference on Image Analysis and Processing (ICIAP)"
+  location: "Università degli Studi di Udine, Italy"
+  start: 28
+  end: 38
+  year: 2023
+  publisher:
+    name: "Springer Nature Switzerland"

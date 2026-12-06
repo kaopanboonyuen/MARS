@@ -1,0 +1,79 @@
+# ------------------------------------------------------------------------------
+# MARS-CarDD: reference implementation of
+#   "MARS: Mask Attention Refinement with Sequential Quadtree Nodes"
+#
+# If you use this code, please cite:
+#
+#   @inproceedings{panboonyuen2023mars,
+#     title     = {MARS: Mask Attention Refinement with Sequential Quadtree Nodes},
+#     author    = {Panboonyuen, Teerapong},
+#     booktitle = {ICIAP},
+#     address   = {Università degli Studi di Udine, Italy},
+#     pages     = {28--38},
+#     year      = {2023},
+#     publisher = {Springer Nature Switzerland}
+#   }
+#
+# Project page: https://kaopanboonyuen.github.io/MARS/
+# ------------------------------------------------------------------------------
+name: base
+seed: 42
+deterministic: false
+output_dir: null            # default: runs/<name>
+
+data:                       # default = HF mirror converted by tools/prepare_cardd.py
+  root: data/cardd_hf
+  img_dir_pattern: "images"
+  ann_pattern: "annotations/{split}.json"
+  num_classes: 6
+  class_names: [dent, scratch, crack, glass shatter, lamp broken, tire flat]
+  num_workers: 8
+
+aug:
+  min_size_train: [640, 672, 704, 736, 768, 800]   # multi-scale training
+  min_size_test: 800
+  max_size: 1333
+  hflip: 0.5
+  color_jitter: [0.2, 0.2, 0.2, 0.02]
+
+model:
+  name: mars
+  backbone: resnet50        # resnet50 | resnet101
+  trainable_layers: 3
+  init: imagenet            # imagenet | coco (resnet50 only) | none
+  box_detections_per_img: 100
+  box_score_thresh: 0.05
+  loss_weights: {detect: 0.75, coarse: 0.75, refine: 0.8, inc: 0.5}   # paper: {0.75, 0.75, 0.8, 0.5}
+  mars:
+    dim: 256
+    num_layers: 3
+    num_heads: 8
+    ffn_dim: 1024
+    dropout: 0.0
+    max_nodes: 64           # level-0 (28x28) incoherent cells kept per RoI -> 64+256+1024 nodes
+    inc_thr: 0.5
+    inc_pos_weight: 2.0
+    refine_loss: bce        # bce | l1   (the paper text states L1; see README)
+    train_rois_per_img: 12
+
+solver:
+  epochs: 36
+  batch_size_per_gpu: 8
+  ref_batch_size: 8         # lr is scaled linearly with (batch_size_per_gpu * world_size / ref_batch_size)
+  base_lr: 0.01
+  momentum: 0.9
+  weight_decay: 0.0001
+  warmup_iters: 500
+  warmup_factor: 0.001
+  milestones: [24, 32]
+  gamma: 0.1
+  clip_grad: 10.0
+  amp: true
+  amp_dtype: float16        # float16 | bfloat16
+  find_unused_parameters: false
+  log_period: 20
+
+eval:
+  period: 2
+  batch_size: 2
+  mask_thr: 0.5
