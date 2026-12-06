@@ -9,8 +9,8 @@
 
 <link rel="icon" type="image/png" sizes="32x32" href="img/MARSAIL_LOGO.png"/>
 <link rel="apple-touch-icon" href="img/MARSAIL_LOGO.png"/>
-<meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)"/>
-<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)"/>
+<meta name="theme-color" id="tc" content="#faf8f3"/>
+<script>try{if(sessionStorage.getItem('theme')==='dark'){document.documentElement.dataset.theme='dark';document.getElementById('tc').content='#121110'}}catch(e){}</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -27,10 +27,10 @@
   --mono:'JetBrains Mono',ui-monospace,monospace;
   --wob:6px 24px 8px 22px;
 }
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --bg:#121110; --ink:#f3efe6; --mut:#a9a498; --line:#2d2b26;
-  --pen:#ff5d6a; --blue:#8fbbdb; --blue2:#7fb2d4; --card:#1b1a17; --paper2:#22201c;}}
+:root{color-scheme:light}
+/* dark mode is manual only (toggle in the nav) — default is always light */
 :root[data-theme=dark]{
+  color-scheme:dark;
   --bg:#121110; --ink:#f3efe6; --mut:#a9a498; --line:#2d2b26;
   --pen:#ff5d6a; --blue:#8fbbdb; --blue2:#7fb2d4; --card:#1b1a17; --paper2:#22201c;}
 
@@ -119,10 +119,7 @@ h1 svg{position:absolute;left:-2%;bottom:-6%;width:104%;height:.26em;overflow:vi
 .btn svg{flex-shrink:0}
 .btns{display:flex;flex-wrap:wrap;margin-top:14px}
 
-/* ───────── MARQUEE + STATS ───────── */
-.mq{overflow:hidden;white-space:nowrap;padding:14px 0;background:var(--ink);color:var(--bg);transform:rotate(-1.4deg);margin:34px -3% 0;position:relative;z-index:3}
-.mq div{display:inline-block;animation:mq 34s linear infinite;font:400 2.1rem var(--serif)}
-.mq span{margin:0 24px}.mq i{color:var(--pen);font-style:normal}
+/* ───────── STATS ───────── */
 @keyframes mq{to{transform:translateX(-50%)}}
 .sts{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:80px 0 30px}
 .sts b{display:block;font:400 clamp(3rem,7vw,5.4rem)/1 var(--serif)}
@@ -144,7 +141,23 @@ h2 em{color:var(--pen)}
 .mission .w{opacity:.14;transition:opacity .35s}.mission .w.on{opacity:1}
 .big{font:400 clamp(1.45rem,3vw,2.1rem)/1.3 var(--serif);max-width:860px}
 .big b{font-weight:400;color:var(--pen)}
-.rv{opacity:0;transform:translateY(22px);transition:opacity .8s,transform .8s}.rv.on{opacity:1;transform:none}
+/* ── scroll reveal: content "gets styled" as it arrives ── */
+:root{--ease:cubic-bezier(.22,.68,.2,1)}
+.rv{opacity:0;transform:translateY(34px) scale(.985);filter:blur(6px);
+  transition:opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s),filter .9s var(--ease) var(--d,0s),box-shadow .8s var(--ease) calc(var(--d,0s) + .3s)}
+.rv.on{opacity:1;transform:none;filter:none}
+/* hard offset shadows grow out after the card lands */
+.nc.rv:not(.on){box-shadow:0 0 0 var(--c,var(--pen))}
+.cd.rv:not(.on),.logos.rv:not(.on){box-shadow:0 0 0 var(--ink)}
+/* headings: accent underline draws in, scribble note settles */
+.hd h2 em{background:linear-gradient(var(--pen),var(--pen)) 0 100%/0 3px no-repeat;transition:background-size .9s var(--ease) .45s}
+.hd.on h2 em{background-size:100% 3px}
+.hd .scrawl{opacity:0;transform:rotate(-3deg) translateY(10px);transition:opacity .7s var(--ease) .65s,transform .7s var(--ease) .65s}
+.hd.on .scrawl{opacity:1;transform:rotate(-3deg)}
+/* section divider line draws from the left */
+section{border-top-color:transparent}
+section::after{content:'';position:absolute;top:-1px;left:0;right:0;height:1px;background:var(--line);transform:scaleX(0);transform-origin:left;transition:transform 1.2s var(--ease)}
+section.on::after{transform:none}
 
 /* acronym */
 .acr{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin:38px 0 56px}
@@ -156,6 +169,11 @@ h2 em{color:var(--pen)}
 .fr{display:block;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;background:var(--card);box-shadow:6px 6px 0 var(--pen);transform:rotate(var(--r,-1.5deg));transition:transform .25s}
 .fr img{width:100%}
 .fr.k{box-shadow:6px 6px 0 var(--ink)}
+.fr.rv{transform:translateY(34px) rotate(var(--r,-1.5deg));transition:opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s),filter .9s var(--ease) var(--d,0s),box-shadow .8s var(--ease) calc(var(--d,0s) + .3s)}
+.fr.rv.on{transform:rotate(var(--r,-1.5deg))}
+.fr.rv:not(.on){box-shadow:0 0 0 var(--pen)}
+.fr.rv.k:not(.on){box-shadow:0 0 0 var(--ink)}
+.fr.rv.done{transition:transform .25s}
 .solo{max-width:820px;margin:0 auto 40px}
 .nc{background:var(--card);border:1.5px solid var(--ink);border-radius:var(--wob);padding:clamp(24px,4vw,42px);box-shadow:7px 7px 0 var(--c,var(--pen));max-width:860px;margin:0 auto 56px;position:relative}
 .nc h3{font:400 clamp(1.8rem,3.6vw,2.7rem)/1.05 var(--serif);color:var(--c,var(--ink));margin-bottom:14px}
@@ -231,6 +249,7 @@ h2 em{color:var(--pen)}
 /* research list */
 .pj{display:grid;grid-template-columns:90px 1fr;gap:10px 28px;padding:38px 0;border-bottom:1px solid var(--line);transition:padding .3s}
 .pj:first-of-type{border-top:1px solid var(--line)}
+.pj.rv{transition:opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s),filter .9s var(--ease) var(--d,0s),padding .3s}
 .pj:hover{padding-left:14px}
 .n{font:400 5.2rem/.8 'Reenie Beanie',cursive;color:color-mix(in srgb,var(--c) 75%,var(--ink))}
 .pj h3{font:400 clamp(2rem,4vw,3rem)/1.02 var(--serif);display:inline-block;background:linear-gradient(var(--c),var(--c)) 0 100%/0 3px no-repeat;transition:background-size .5s,color .2s}
@@ -362,7 +381,6 @@ footer a{border-bottom:1px solid;color:var(--ink)}
   .acr{grid-template-columns:1fr 1fr}
   .pc{grid-template-columns:1fr;margin-bottom:50px}.pc.rev .fr{order:0}
   .pj{grid-template-columns:1fr;padding:28px 0}.pj:hover{padding-left:0}.n{font-size:3.6rem}
-  .mq{margin-left:-6%;margin-right:-6%}.mq div{font-size:1.6rem}
   .fm{grid-template-columns:1fr}
   .btn{width:100%;margin-right:0}
   .logos{grid-template-columns:1fr 1fr}
@@ -381,8 +399,8 @@ footer a{border-bottom:1px solid;color:var(--ink)}
 @media(hover:none){.pj:hover h3{background-size:0 3px;color:inherit}.btn:hover{transform:none;background:inherit;color:inherit}.btn.p:hover{background:var(--pen);border-color:var(--pen);color:#fff}.btn.d:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.c:hover{background:var(--c);border-color:var(--c);color:#fff}.btn.pdf:hover{background:#f4b6b6;border-color:#f4b6b6;color:#4a1c1c}}
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  .draw{stroke-dashoffset:0}.rv,.ch{opacity:1;transform:none}.mission .w{opacity:1}
-  .track,.mq div{animation:none!important}
+  .draw{stroke-dashoffset:0}.rv,.ch{opacity:1;transform:none;filter:none}.hd .scrawl{opacity:1}section::after{transform:none}.mission .w{opacity:1}
+  .track{animation:none!important}
 }
 </style>
 </head>
@@ -427,11 +445,6 @@ footer a{border-bottom:1px solid;color:var(--ink)}
   </div>
   <div class="hero-scroll mono">scroll ↓</div>
 </header>
-
-<div class="mq" aria-hidden="true"><div>
-  <span>Car damage segmentation</span><i>✺</i><span>Vision transformers</span><i>✺</i><span>Document OCR</span><i>✺</i><span>Insurance AI</span><i>✺</i><span>Knowledge distillation</span><i>✺</i><span>Property risk</span><i>✺</i><span>Ethical · Transparent · Fair</span><i>✺</i>
-  <span>Car damage segmentation</span><i>✺</i><span>Vision transformers</span><i>✺</i><span>Document OCR</span><i>✺</i><span>Insurance AI</span><i>✺</i><span>Knowledge distillation</span><i>✺</i><span>Property risk</span><i>✺</i><span>Ethical · Transparent · Fair</span><i>✺</i>
-</div></div>
 
 <div class="wrap sts rv">
   <div><b><i data-n="4.7" data-d="1">0</i></b><span>years in the making</span></div>
@@ -1063,8 +1076,19 @@ document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
 });
 
 /* reveal on scroll */
-const io = new IntersectionObserver(es => es.forEach(x => { if(x.isIntersecting){ x.target.classList.add('on'); io.unobserve(x.target); } }), {threshold:.12});
+const io = new IntersectionObserver(es => {
+  let i = 0;
+  es.forEach(x => {
+    if(!x.isIntersecting) return;
+    const el = x.target;
+    el.style.setProperty('--d', Math.min(i++, 5) * 0.09 + 's');   // elements arriving together stagger in
+    el.classList.add('on'); io.unobserve(el);
+    if(el.classList.contains('fr')) setTimeout(() => el.classList.add('done'), 1800);
+  });
+}, {threshold:.12, rootMargin:'0px 0px -6% 0px'});
 document.querySelectorAll('.rv').forEach(el => io.observe(el));
+const sio = new IntersectionObserver(es => es.forEach(x => { if(x.isIntersecting){ x.target.classList.add('on'); sio.unobserve(x.target); } }), {threshold:.04});
+document.querySelectorAll('section').forEach(el => sio.observe(el));
 
 /* moments strip: clone the set for a seamless loop */
 (function(){
@@ -1098,7 +1122,7 @@ car:CAR};
 
 const hero=document.getElementById('hero'),cv=document.getElementById('cv'),cx=cv.getContext('2d');
 let W,H,S,LW,LH,vis=true,dark=false,fr=0,stars=[];
-function readColors(){const t=root.dataset.theme;dark=t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches}
+function readColors(){dark=root.dataset.theme==='dark'}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
 const spr=(m,x,y,o)=>paint(cx,m,x,y,o);
 const gl=(ch,x,y,c)=>GL[ch].forEach((r,j)=>[...r].forEach((v,i)=>v==='#'&&R(x+i,y+j,1,1,c)));
@@ -1213,8 +1237,10 @@ if(matchMedia('(pointer:fine)').matches){
 
 /* theme toggle */
 document.getElementById('th').onclick = () => {
-  const d = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
-  root.dataset.theme = d ? 'light' : 'dark'; readColors();
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = next; readColors();
+  document.getElementById('tc').content = next === 'dark' ? '#121110' : '#faf8f3';
+  try { sessionStorage.setItem('theme', next); } catch(e){}
 };
 
 /* hero: model-inference typing stream */
